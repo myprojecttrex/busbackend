@@ -31,7 +31,7 @@ async function insertLocation(req, res) {
         longitude,
         speed,
         updatedAt: Date.now(),
-        driverId:  String(req.user.phone),
+        driverId: String(req.user.phone),
       });
     }
 
@@ -52,8 +52,7 @@ async function getLiveLocations(req, res) {
       `SELECT tl.bus_id, tl.latitude, tl.longitude, tl.timestamp,
               b.bus_number,
               d.name   AS driver_name,
-              d.phone  AS driver_phone,
-              r.start_location, r.end_location
+              d.phone  AS driver_phone
        FROM tracking_locations tl
        INNER JOIN (
          SELECT bus_id, MAX(track_id) AS max_id
@@ -62,7 +61,6 @@ async function getLiveLocations(req, res) {
        JOIN buses   b   ON tl.bus_id    = b.bus_id
        LEFT JOIN driver_bus_assign dba ON b.bus_id  = dba.bus_id
        LEFT JOIN drivers d             ON dba.driver_id = d.driver_id
-       LEFT JOIN routes  r             ON b.route_id = r.route_id
        WHERE b.company_id = ?`,
       [company_id]
     );
@@ -78,7 +76,7 @@ async function getLiveLocations(req, res) {
 async function getLocationHistory(req, res) {
   try {
     const { bus_id } = req.params;
-    const { date }   = req.query; // optional: YYYY-MM-DD
+    const { date } = req.query; // optional: YYYY-MM-DD
 
     let query = "SELECT * FROM tracking_locations WHERE bus_id = ?";
     const params = [bus_id];

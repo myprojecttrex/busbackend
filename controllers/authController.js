@@ -1,10 +1,10 @@
 // controllers/authController.js
-const db     = require("../config/db");
-const jwt    = require("jsonwebtoken");
+const db = require("../config/db");
+const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
 function makeToken(payload) {
-  return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "12h" });
+  return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "7d" });
 }
 
 // ── POST /api/auth/main-admin/login ────────────────────────
@@ -97,12 +97,10 @@ async function driverLogin(req, res) {
     const [rows] = await db.query(
       `SELECT d.*,
               b.bus_number, b.bus_id,
-              r.start_location, r.end_location,
               c.company_name
        FROM drivers d
        LEFT JOIN driver_bus_assign dba ON d.driver_id = dba.driver_id
        LEFT JOIN buses b               ON dba.bus_id   = b.bus_id
-       LEFT JOIN routes r              ON b.route_id   = r.route_id
        LEFT JOIN companies c           ON d.company_id = c.company_id
        WHERE d.phone = ? LIMIT 1`,
       [phone]
@@ -123,14 +121,12 @@ async function driverLogin(req, res) {
     return res.json({
       success: true, token,
       user: {
-        driver_id:      driver.driver_id,
-        name:           driver.name,
-        phone:          driver.phone,
-        company_name:   driver.company_name,
-        bus_number:     driver.bus_number     || null,
-        bus_id:         driver.bus_id         || null,
-        start_location: driver.start_location || null,
-        end_location:   driver.end_location   || null,
+        driver_id: driver.driver_id,
+        name: driver.name,
+        phone: driver.phone,
+        company_name: driver.company_name,
+        bus_number: driver.bus_number || null,
+        bus_id: driver.bus_id || null,
         role: "driver",
       },
     });

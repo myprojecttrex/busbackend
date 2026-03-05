@@ -78,13 +78,34 @@ async function toggleCompanyStatus(req, res) {
 async function getGlobalStats(req, res) {
   try {
     const [[{ companies }]] = await db.query("SELECT COUNT(*) AS companies FROM companies");
-    const [[{ drivers }]]   = await db.query("SELECT COUNT(*) AS drivers FROM drivers");
-    const [[{ buses }]]     = await db.query("SELECT COUNT(*) AS buses FROM buses");
-    const [[{ active }]]    = await db.query("SELECT COUNT(*) AS active FROM trip_codes WHERE status = 'active'");
+    const [[{ drivers }]] = await db.query("SELECT COUNT(*) AS drivers FROM drivers");
+    const [[{ buses }]] = await db.query("SELECT COUNT(*) AS buses FROM buses");
+    const [[{ active }]] = await db.query("SELECT COUNT(*) AS active FROM trip_codes WHERE status = 'active'");
     return res.json({ success: true, stats: { companies, drivers, buses, activeTrips: active } });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
 }
 
-module.exports = { getAllCompanies, addCompany, toggleCompanyStatus, getGlobalStats };
+// ── GET /api/admin/trips ──────────────────────────────────
+// Super Admin: get all trip codes across all companies
+async function getAllTripsGlobal(req, res) {
+  try {
+    const [rows] = await db.query(
+      `SELECT tc.*, 
+              d.name AS driver_name, d.phone AS driver_phone,
+              b.bus_number,
+              c.company_name
+       FROM trip_codes tc
+       JOIN drivers d ON tc.driver_id = d.driver_id
+       JOIN buses   b ON tc.bus_id    = b.bus_id
+       JOIN companies c ON tc.company_id = c.company_id
+       ORDER BY tc.created_at DESC`
+    );
+    return res.json({ success: true, trips: rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+module.exports = { getAllCompanies, addCompany, toggleCompanyStatus, getGlobalStats, getAllTripsGlobal };

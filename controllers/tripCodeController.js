@@ -8,10 +8,10 @@ const db = require("../config/db");
 const { db: firebaseDb } = require("../config/firebase");
 require("dotenv").config();
 
-// Generate secure TC-XXXXXX code
+// Generate secure 6-character code
 function generateCode() {
   const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0,O,1,I
-  let code = "TC-";
+  let code = "";
   for (let i = 0; i < 6; i++) {
     code += CHARS[Math.floor(Math.random() * CHARS.length)];
   }
@@ -46,7 +46,7 @@ async function generateTripCode(req, res) {
       return res.status(404).json({ success: false, error: "Bus not found in your company" });
 
     const driver = driverRows[0];
-    const bus    = busRows[0];
+    const bus = busRows[0];
 
     // Generate unique trip code
     let tripCode, exists;
@@ -62,7 +62,7 @@ async function generateTripCode(req, res) {
       if (attempts > 20) throw new Error("Failed to generate unique code");
     } while (exists);
 
-    const now       = new Date();
+    const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 hours
 
     // Save to MySQL
@@ -76,14 +76,14 @@ async function generateTripCode(req, res) {
 
     const tripData = {
       tripCode,
-      driverPhone:   driver.phone,
-      driverName:    driver.name,
-      busNo:         bus.bus_number,
-      from:          from_location,
-      to:            to_location,
-      status:        "pending",
-      createdAt:     now.getTime(),
-      expiresAt:     expiresAt.getTime(),
+      driverPhone: driver.phone,
+      driverName: driver.name,
+      busNo: bus.bus_number,
+      from: from_location,
+      to: to_location,
+      status: "pending",
+      createdAt: now.getTime(),
+      expiresAt: expiresAt.getTime(),
     };
 
     // ✅ Also sync to Firebase so Driver App can validate without backend call
@@ -148,6 +148,13 @@ async function validateTripCode(req, res) {
       [trip_code]
     );
 
+    // ✅ Log entire trip details in database upon journey start (per user request)
+    await db.query(
+      `INSERT INTO trips_log (trip_code, driver_name, bus_number, from_location, to_location, company_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [tc.trip_code, tc.driver_name, tc.bus_number, tc.from_location, tc.to_location, tc.company_id]
+    ).catch(e => console.error("Could not insert trips_log:", e));
+
     // Sync status to Firebase
     if (firebaseDb) {
       await firebaseDb.ref(`tripCodes/${trip_code}`).update({
@@ -160,11 +167,11 @@ async function validateTripCode(req, res) {
       valid: true,
       message: "Trip code validated! GPS tracking is now enabled.",
       tripDetails: {
-        tripCode:    tc.trip_code,
-        from:        tc.from_location,
-        to:          tc.to_location,
-        busNo:       tc.bus_number,
-        driverName:  tc.driver_name,
+        tripCode: tc.trip_code,
+        from: tc.from_location,
+        to: tc.to_location,
+        busNo: tc.bus_number,
+        driverName: tc.driver_name,
         driverPhone: tc.driver_phone,
       },
     });
